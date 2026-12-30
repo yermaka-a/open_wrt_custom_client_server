@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenWrt Dashboard — дизайн-концепт</title>
+<style>
+  :root {
+    --page-bg: #e9eef2;
+    --page-text: #0f1b2a;
+    --page-muted: #5f6f82;
+    --page-border: rgba(15, 27, 42, .10);
+    --page-card: rgba(255, 255, 255, .72);
+    --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SFMono-Regular", "JetBrains Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { min-height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--page-text);
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(circle at 12% 4%, rgba(87, 216, 184, .20), transparent 26rem),
+      radial-gradient(circle at 88% 8%, rgba(104, 158, 255, .16), transparent 28rem),
+      linear-gradient(rgba(15, 27, 42, .034) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 27, 42, .034) 1px, transparent 1px),
+      var(--page-bg);
+    background-size: auto, auto, 32px 32px, 32px 32px, auto;
+    padding: 34px 30px 42px;
+  }
+
+  button { font: inherit; }
+  button:focus-visible { outline: 3px solid rgba(15, 159, 122, .45); outline-offset: 3px; }
+
+  .page { max-width: 1160px; margin: 0 auto; }
+
+  .page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 46px; height: 46px;
+    border-radius: 15px;
+    display: grid; place-items: center;
+    color: #eafff8;
+    background: linear-gradient(150deg, #173a35, #0c2623);
+    box-shadow: 0 10px 26px rgba(8, 65, 53, .25), inset 0 1px 0 rgba(255, 255, 255, .15);
+  }
+  .brand-mark svg { width: 24px; height: 24px; }
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .brand h1 { margin: 3px 0 0; font-size: 25px; line-height: 1.1; letter-spacing: -.035em; font-weight: 720; }
+  .brand-sub { margin: 7px 0 0; font-size: 13px; color: var(--page-muted); }
+  .page-note {
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-top: 13px; padding: 6px 10px;
+    border: 1px solid var(--page-border); border-radius: 999px;
+    background: var(--page-card);
+    font-size: 11px; color: var(--page-muted);
+    backdrop-filter: blur(10px);
+  }
+  .page-note i { width: 6px; height: 6px; border-radius: 50%; background: #0e9f7a; }
+
+  .page-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; padding-top: 4px; }
+  .control-label { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--page-muted); font-weight: 700; }
+  .page-segment {
+    display: inline-flex; gap: 3px; padding: 4px;
+    border: 1px solid var(--page-border); border-radius: 13px;
+    background: rgba(255, 255, 255, .58);
+    backdrop-filter: blur(12px);
+  }
+  .page-segment button {
+    border: 0; background: transparent; color: var(--page-muted);
+    border-radius: 9px; padding: 8px 13px;
+    font-size: 12px; font-weight: 650; cursor: pointer;
+    transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+  }
+  .page-segment button:hover { color: var(--page-text); }
+  .page-segment button.active {
+    color: var(--page-text);
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(15, 27, 42, .10);
+  }
+
+  .stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 36px 48px; }
+  .device-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .device-caption {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--page-muted);
+  }
+  .device-caption .cap-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cap, #0e9f7a); }
+
+  /* ===== phone frame ===== */
+  .device {
+    width: 412px;
+    padding: 11px;
+    border-radius: 58px;
+    background: var(--bezel);
+    border: 1px solid var(--bezel-edge);
+    box-shadow: 0 36px 70px rgba(15, 27, 42, .25), 0 4px 12px rgba(15, 27, 42, .10), inset 0 1px 1px rgba(255, 255, 255, .22);
+    position: relative;
+  }
+  .device::before {
+    content: ""; position: absolute; inset: 5px; border-radius: 53px;
+    border: 1px solid rgba(255, 255, 255, .07); pointer-events: none;
+  }
+  .screen {
+    width: 100%; height: 844px;
+    border-radius: 47px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    display: flex; flex-direction: column;
+    position: relative;
+    isolation: isolate;
+    transition: background .25s ease, color .25s ease;
+  }
+
+  /* ===== themes ===== */
+  .theme-dark {
+    --bg: #0a1017;
+    --bg-glow: rgba(78, 224, 184, .075);
+    --surface: #111923;
+    --surface-2: #17212d;
+    --surface-3: #1b2835;
+    --border: rgba(255, 255, 255, .075);
+    --border-strong: rgba(255, 255, 255, .13);
+    --text: #e9f1f8;
+    --text-soft: #c1cedc;
+    --muted: #8697aa;
+    --faint: #657486;
+    --accent: #59e2bd;
+    --accent-strong: #2bcaa0;
+    --accent-soft: rgba(89, 226, 189, .12);
+    --blue: #79baff;
+    --blue-soft: rgba(121, 186, 255, .13);
+    --amber: #ffcc66;
+    --amber-soft: rgba(255, 204, 102, .12);
+    --violet: #bca6ff;
+    --violet-soft: rgba(188, 166, 255, .13);
+    --red: #ff8585;
+    --red-soft: rgba(255, 133, 133, .12);
+    --track: rgba(255, 255, 255, .08);
+    --chart-grid: rgba(255, 255, 255, .07);
+    --bezel: linear-gradient(145deg, #202b37 0%, #0c1117 45%, #18232e 100%);
+    --bezel-edge: #2b3845;
+    --shadow-card: 0 18px 40px rgba(0, 0, 0, .18);
+    --shadow-soft: 0 8px 20px rgba(0, 0, 0, .14);
+    --island: #020406;
+    --status-ink: #b2c0cf;
+    --hero-glow: rgba(77, 225, 188, .16);
+    --hero-glow-2: rgba(92, 152, 255, .11);
+    --nav-bg: rgba(13, 20, 28, .94);
+  }
+  .theme-light {
+    --bg: #f2f5f7;
+    --bg-glow: rgba(14, 159, 122, .06);
+    --surface: #ffffff;
+    --surface-2: #f5f8fa;
+    --surface-3: #eef3f6;
+    --border: rgba(15, 27, 42, .075);
+    --border-strong: rgba(15, 27, 42, .14);
+    --text: #0f1b2a;
+    --text-soft: #33475c;
+    --muted: #66778a;
+    --faint: #96a3b2;
+    --accent: #0d9b76;
+    --accent-strong: #087a5e;
+    --accent-soft: rgba(13, 155, 118, .10);
+    --blue: #3379d6;
+    --blue-soft: rgba(51, 121, 214, .10);
+    --amber: #c7820d;
+    --amber-soft: rgba(199, 130, 13, .11);
+    --violet: #7558c8;
+    --violet-soft: rgba(117, 88, 200, .10);
+    --red: #d64d4d;
+    --red-soft: rgba(214, 77, 77, .09);
+    --track: rgba(15, 27, 42, .075);
+    --chart-grid: rgba(15, 27, 42, .07);
+    --bezel: linear-gradient(145deg, #fbfcfd 0%, #dce3e9 48%, #eef2f5 100%);
+    --bezel-edge: #c7d0d8;
+    --shadow-card: 0 14px 34px rgba(15, 27, 42, .065);
+    --shadow-soft: 0 6px 16px rgba(15, 27, 42, .05);
+    --island: #0b1017;
+    --status-ink: #536376;
+    --hero-glow: rgba(14, 159, 122, .10);
+    --hero-glow-2: rgba(51, 121, 214, .07);
+    --nav-bg: rgba(255, 255, 255, .94);
+  }
+
+  .screen::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(260px 180px at 85% 0%, var(--hero-glow), transparent 70%),
+      radial-gradient(240px 200px at 0% 8%, var(--hero-glow-2), transparent 72%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* ===== status bar ===== */
+  .statusbar {
+    height: 48px; flex: 0 0 48px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 27px 7px;
+    color: var(--text);
+    font-size: 13px; font-weight: 700;
+    position: relative;
+  }
+  .statusbar .island {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 102px; height: 27px; border-radius: 18px; background: var(--island);
+  }
+  .status-icons { display: flex; align-items: center; gap: 5px; color: var(--text); }
+  .status-icons svg { width: 16px; height: 16px; }
+
+  /* ===== app header ===== */
+  .app-header { flex: 0 0 auto; padding: 7px 21px 0; }
+  .app-topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 24px; }
+  .app-topline .eyebrow { font-size: 9.5px; letter-spacing: .11em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 9px; border-radius: 999px;
+    font-size: 10.5px; line-height: 1; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    white-space: nowrap;
+  }
+  .live-pill .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .app-title-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; }
+  .app-title-row h2 { margin: 0; font-size: 26px; line-height: 1.12; letter-spacing: -.045em; font-weight: 740; }
+  .app-title-row p { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .round-button {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 14px;
+    background: var(--surface-2); color: var(--text-soft);
+    cursor: pointer; transition: transform .15s ease, background .15s ease, color .15s ease;
+    box-shadow: var(--shadow-soft);
+  }
+  .round-button:hover { color: var(--accent); background: var(--surface-3); }
+  .round-button:active { transform: scale(.94); }
+  .round-button svg { width: 18px; height: 18px; }
+
+  /* ===== content ===== */
+  .content {
+    flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 19px 21px 22px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .content::-webkit-scrollbar { display: none; }
+  .content > :first-child { margin-top: 0; }
+
+  .icon { width: 20px; height: 20px; flex: 0 0 auto; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 23px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .label { font-size: 10.5px; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; color: var(--muted); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ===== hero ===== */
+  .hero { position: relative; overflow: hidden; padding: 18px 18px 15px; background: linear-gradient(145deg, var(--surface) 20%, var(--surface-2) 100%); }
+  .hero::after {
+    content: ""; position: absolute; top: -80px; right: -72px; width: 220px; height: 220px;
+    border-radius: 50%; background: var(--accent-soft); filter: blur(12px); pointer-events: none;
+  }
+  .hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; position: relative; z-index: 1; }
+  .ip-line { display: flex; align-items: center; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+  .ip { font-family: var(--font-mono); font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -.055em; color: var(--text); }
+  .copy-button { border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; cursor: pointer; }
+  .copy-button:hover { background: var(--surface-3); color: var(--accent); }
+  .copy-button svg { width: 16px; height: 16px; }
+  .hero-note { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 9px; font-size: 11px; color: var(--muted); position: relative; z-index: 1; }
+  .hero-note b { color: var(--text-soft); font-weight: 600; }
+  .hero-status { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 650; }
+  .hero-status i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .dot-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); display: inline-block; margin: 0 1px; vertical-align: middle; }
+  .chart { margin-top: 12px; position: relative; z-index: 1; }
+  .chart svg { display: block; width: 100%; height: 92px; overflow: visible; }
+  .chart .grid { stroke: var(--chart-grid); stroke-width: 1; }
+  .chart .area { fill: var(--accent); opacity: .10; }
+  .chart .line-accent { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .chart .line-blue { fill: none; stroke: var(--blue); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .88; }
+  .chart-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; font-size: 10px; color: var(--faint); }
+  .legend { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 1px; }
+  .legend .accent { background: var(--accent); }
+  .legend .blue { background: var(--blue); }
+  .legend span + span { margin-left: 8px; }
+  .speed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 13px; position: relative; z-index: 1; }
+  .speed { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 15px; background: color-mix(in srgb, var(--surface-2) 68%, transparent); }
+  .speed-icon { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 28px; }
+  .speed-icon.down { color: var(--accent); background: var(--accent-soft); }
+  .speed-icon.up { color: var(--blue); background: var(--blue-soft); }
+  .speed-icon svg { width: 15px; height: 15px; }
+  .speed-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .speed-copy span { font-size: 10px; color: var(--muted); }
+  .speed-copy strong { font-size: 16px; line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
+  .speed-copy small { font-size: 10px; color: var(--muted); font-weight: 550; letter-spacing: 0; }
+
+  /* ===== metrics ===== */
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .metric { padding: 13px 13px 12px; border-radius: 19px; box-shadow: var(--shadow-soft); min-width: 0; }
+  .metric-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .metric-top .label { font-size: 9.5px; letter-spacing: .075em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-box { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; border-radius: 9px; }
+  .icon-box svg { width: 15px; height: 15px; }
+  .icon-box.accent { color: var(--accent); background: var(--accent-soft); }
+  .icon-box.blue { color: var(--blue); background: var(--blue-soft); }
+  .icon-box.amber { color: var(--amber); background: var(--amber-soft); }
+  .icon-box.violet { color: var(--violet); background: var(--violet-soft); }
+  .metric-value { margin-top: 9px; font-size: 24px; line-height: 1; font-weight: 740; letter-spacing: -.055em; color: var(--text); }
+  .metric-value .unit { font-size: 12px; font-weight: 600; letter-spacing: -.01em; color: var(--muted); margin-left: 2px; }
+  .metric-value small { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: 2px; }
+  .metric-sub { margin-top: 6px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 4px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 8px; }
+  .bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .bar.blue > i { background: var(--blue); }
+  .bar.amber > i { background: var(--amber); }
+  .bar.violet > i { background: var(--violet); }
+
+  /* ===== sections & list cards ===== */
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 21px 1px 9px; }
+  .section-head h3 { margin: 0; font-size: 15px; line-height: 1.2; letter-spacing: -.025em; font-weight: 700; }
+  .section-head .section-meta { font-size: 10.5px; color: var(--muted); }
+  .link-button { display: inline-flex; align-items: center; gap: 2px; border: 0; background: transparent; padding: 2px 0 2px 4px; color: var(--accent); font-size: 11px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+  .link-button svg { width: 14px; height: 14px; }
+  .link-button:hover { color: var(--accent-strong); }
+
+  .list-card { padding: 3px 15px; }
+  .wifi-row { display: flex; align-items: center; gap: 11px; padding: 12px 0; }
+  .wifi-row + .wifi-row { border-top: 1px solid var(--border); }
+  .band-mark { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px; display: grid; place-items: center; font-size: 11px; font-weight: 750; letter-spacing: -.02em; }
+  .band-mark.b24 { color: var(--blue); background: var(--blue-soft); }
+  .band-mark.b5 { color: var(--accent); background: var(--accent-soft); }
+  .wifi-main { flex: 1; min-width: 0; }
+  .wifi-main strong { display: block; font-size: 13px; font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wifi-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wifi-side { text-align: right; flex: 0 0 auto; }
+  .wifi-side .count { font-size: 12px; font-weight: 700; color: var(--text-soft); white-space: nowrap; }
+  .wifi-side .mini-load { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .mini-load .bar { width: 46px; margin: 0; }
+
+  .client-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; }
+  .client-row + .client-row { border-top: 1px solid var(--border); }
+  .avatar { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 750; letter-spacing: -.02em; color: var(--accent); background: var(--accent-soft); }
+  .avatar.blue { color: var(--blue); background: var(--blue-soft); }
+  .avatar.violet { color: var(--violet); background: var(--violet-soft); }
+  .avatar.amber { color: var(--amber); background: var(--amber-soft); }
+  .client-main { flex: 1; min-width: 0; }
+  .client-main strong { display: block; font-size: 13px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .client-main small { display: block; margin-top: 4px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .client-side { flex: 0 0 auto; text-align: right; }
+  .signal-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 650; color: var(--accent); }
+  .signal-chip svg { width: 13px; height: 13px; }
+  .signal-chip.medium { color: var(--amber); }
+  .signal-chip.weak { color: var(--red); }
+  .rate { margin-top: 4px; font-size: 10px; color: var(--muted); }
+
+  .vpn-strip { display: flex; align-items: center; gap: 11px; margin-top: 10px; padding: 12px 14px; }
+  .vpn-strip .shield { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; display: grid; place-items: center; color: var(--violet); background: var(--violet-soft); }
+  .vpn-strip .shield svg { width: 18px; height: 18px; }
+  .vpn-strip .vpn-copy { flex: 1; min-width: 0; }
+  .vpn-strip strong { display: block; font-size: 12.5px; font-weight: 650; }
+  .vpn-strip small { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vpn-strip .status-word { color: var(--accent); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+
+  /* ===== wifi screen ===== */
+  .screen-lead { margin: 0 1px 12px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .radio-card { padding: 17px 16px 15px; margin-bottom: 11px; box-shadow: var(--shadow-soft); }
+  .radio-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .band-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 700; letter-spacing: .035em; color: var(--accent); background: var(--accent-soft); }
+  .band-pill.blue { color: var(--blue); background: var(--blue-soft); }
+  .band-pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .radio-head .mode { font-size: 10.5px; color: var(--muted); }
+  .radio-name { margin: 11px 0 0; font-size: 21px; line-height: 1.15; letter-spacing: -.035em; font-weight: 720; }
+  .radio-desc { margin-top: 4px; font-size: 10.5px; color: var(--muted); }
+  .radio-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .radio-stats div { min-width: 0; }
+  .radio-stats span { display: block; font-size: 9.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .radio-stats strong { display: block; margin-top: 5px; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+  .radio-stats small { font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .load-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 13px; font-size: 10.5px; color: var(--muted); }
+  .load-row strong { color: var(--text-soft); font-weight: 700; }
+  .radio-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 10.5px; color: var(--muted); flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); font-size: 10px; color: var(--text-soft); }
+
+  /* ===== clients screen ===== */
+  .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 11px; }
+  .summary-card { padding: 11px 9px; text-align: center; border-radius: 16px; box-shadow: var(--shadow-soft); }
+  .summary-card strong { display: block; font-size: 21px; line-height: 1; letter-spacing: -.04em; font-weight: 740; }
+  .summary-card span { display: block; margin-top: 5px; font-size: 9.5px; color: var(--muted); }
+  .client-card { padding: 13px 14px 11px; margin-bottom: 9px; border-radius: 19px; box-shadow: var(--shadow-soft); }
+  .client-card-top { display: flex; align-items: center; gap: 11px; }
+  .client-card .client-main strong { font-size: 13.5px; }
+  .client-card-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .client-kv { min-width: 0; }
+  .client-kv span { display: block; font-size: 9.5px; font-weight: 650; letter-spacing: .055em; text-transform: uppercase; color: var(--faint); }
+  .client-kv strong { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-soft); }
+  .client-kv.right { text-align: right; flex: 0 0 auto; }
+
+  /* ===== vpn screen ===== */
+  .vpn-hero { position: relative; overflow: hidden; padding: 18px 17px 16px; background: linear-gradient(145deg, var(--surface) 22%, var(--surface-2) 100%); }
+  .vpn-hero::after { content: ""; position: absolute; right: -45px; top: -50px; width: 180px; height: 180px; border-radius: 50%; background: var(--violet-soft); filter: blur(12px); pointer-events: none; }
+  .vpn-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; position: relative; z-index: 1; }
+  .vpn-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--violet); background: var(--violet-soft); border: 1px solid color-mix(in srgb, var(--violet) 18%, transparent); }
+  .vpn-icon svg { width: 23px; height: 23px; }
+  .vpn-hero h3 { margin: 14px 0 0; font-size: 21px; line-height: 1.15; letter-spacing: -.035em; font-weight: 720; position: relative; z-index: 1; }
+  .vpn-hero p { margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); position: relative; z-index: 1; }
+  .vpn-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 11px; }
+  .stat-card { padding: 12px 12px; border-radius: 17px; box-shadow: var(--shadow-soft); min-width: 0; }
+  .stat-card span { display: block; font-size: 9.5px; font-weight: 650; letter-spacing: .065em; text-transform: uppercase; color: var(--faint); }
+  .stat-card strong { display: block; margin-top: 5px; font-size: 15px; font-weight: 700; letter-spacing: -.02em; word-break: break-word; }
+  .stat-card small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+  .peer-card { padding: 15px 15px 13px; margin-top: 10px; border-radius: 20px; box-shadow: var(--shadow-soft); }
+  .peer-head { display: flex; align-items: center; gap: 10px; }
+  .peer-head .avatar { width: 34px; height: 34px; flex-basis: 34px; color: var(--violet); background: var(--violet-soft); }
+  .peer-head strong { display: block; font-size: 13px; font-weight: 650; }
+  .peer-head small { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); }
+  .peer-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--border); }
+  .traffic-line { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 650; color: var(--text-soft); }
+  .traffic-line i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .traffic-line.up i { background: var(--blue); }
+  .traffic-line span { color: var(--muted); font-weight: 500; }
+
+  /* ===== settings ===== */
+  .settings-card { padding: 5px 15px 14px; }
+  .field { padding-top: 12px; }
+  .field label { display: block; margin-bottom: 6px; font-size: 10px; font-weight: 650; letter-spacing: .035em; color: var(--muted); }
+  .input-mock { display: flex; align-items: center; gap: 0; padding: 10px 11px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); color: var(--text-soft); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: -.025em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .input-mock .scheme { color: var(--accent); font-weight: 600; }
+  .inline-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0 4px; }
+  .inline-field .field-label { font-size: 11px; color: var(--text-soft); font-weight: 600; }
+  .segmented-mini { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); }
+  .segmented-mini button { border: 0; background: transparent; color: var(--muted); font-size: 10px; font-weight: 650; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+  .segmented-mini button.active { color: var(--accent); background: var(--accent-soft); }
+  .primary-button { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin-top: 13px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 12px; background: var(--accent-soft); color: var(--accent-strong); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .primary-button:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .primary-button svg { width: 15px; height: 15px; }
+  .settings-list { padding: 3px 15px; }
+  .settings-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+  .settings-row + .settings-row { border-top: 1px solid var(--border); }
+  .settings-row .icon-box { background: var(--surface-2); color: var(--muted); width: 30px; height: 30px; flex-basis: 30px; }
+  .settings-row .icon-box svg { width: 15px; height: 15px; }
+  .settings-row-copy { flex: 1; min-width: 0; }
+  .settings-row-copy strong { display: block; font-size: 11.5px; font-weight: 650; }
+  .settings-row-copy small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .masked { color: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; }
+  .theme-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; box-shadow: var(--shadow-soft); }
+  .theme-card-copy strong { display: block; font-size: 11.5px; font-weight: 650; }
+  .theme-card-copy small { display: block; margin-top: 3px; font-size: 10px; color: var(--muted); }
+  .theme-choices { display: inline-flex; gap: 2px; flex: 0 0 auto; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .theme-choices button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; border-radius: 7px; color: var(--muted); font-size: 10px; font-weight: 650; padding: 6px 8px; cursor: pointer; }
+  .theme-choices button.active { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+  .theme-swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid var(--border-strong); }
+  .theme-swatch.dark { background: #0b1017; }
+  .theme-swatch.light { background: #f8fafc; }
+  .readonly-note { display: flex; align-items: flex-start; gap: 7px; margin: 15px 2px 0; font-size: 10.5px; line-height: 1.45; color: var(--muted); }
+  .readonly-note svg { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 1px; color: var(--faint); }
+
+  /* ===== bottom navigation ===== */
+  .tabbar {
+    flex: 0 0 auto; position: relative;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 8px 15px 20px;
+    background: var(--nav-bg);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+  }
+  .tab {
+    width: 19%; border: 0; background: transparent;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 6px 2px 4px; border-radius: 13px;
+    color: var(--faint); font-size: 9.5px; font-weight: 650; line-height: 1;
+    cursor: pointer; transition: color .18s ease, background .18s ease;
+  }
+  .tab svg { width: 20px; height: 20px; }
+  .tab:hover { color: var(--text-soft); }
+  .tab.active { color: var(--accent); background: var(--accent-soft); }
+  .home-indicator { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); width: 106px; height: 4px; border-radius: 99px; background: var(--text); opacity: .28; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
+    max-width: calc(100vw - 40px);
+    padding: 10px 16px; border-radius: 12px;
+    background: #0f1b2a; color: #f3f8fc; font-size: 12px; font-weight: 600;
+    box-shadow: 0 16px 36px rgba(15, 27, 42, .28);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .page-foot {
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-top: 26px; padding-top: 15px; border-top: 1px solid var(--page-border);
+    font-size: 11px; color: var(--page-muted);
+  }
+  .page-foot b { color: var(--page-text); font-weight: 650; }
+  .page-foot .foot-tags { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .foot-tag { padding: 4px 8px; border-radius: 7px; border: 1px solid var(--page-border); background: var(--page-card); }
+
+  @media (max-width: 960px) {
+    body { padding: 22px 16px 30px; }
+    .page-head { flex-direction: column; }
+    .page-controls { align-items: flex-start; }
+    .stage { gap: 26px; }
+  }
+  @media (max-width: 450px) {
+    body { padding-left: 8px; padding-right: 8px; }
+    .device { width: min(412px, calc(100vw - 16px)); padding: 8px; border-radius: 46px; }
+    .screen { border-radius: 38px; height: 760px; }
+    .ip { font-size: 23px; }
+    .app-header, .content { padding-left: 17px; padding-right: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <div class="brand">
+        <div class="brand-mark" id="brandMark" aria-hidden="true"></div>
+        <div>
+          <div class="eyebrow">OpenWrt Dashboard · дизайн-концепт</div>
+          <h1>Сеть под контролем</h1>
+        </div>
+      </div>
+      <p class="brand-sub">Нативное мобильное приложение для мониторинга роутера: LAN и AmneziaWG, тёмная и светлая темы.</p>
+      <div class="page-note"><i></i> Демонстрационные данные · API v0.1.0 · только просмотр</div>
+    </div>
+    <div class="page-controls">
+      <span class="control-label">Показать темы</span>
+      <div class="page-segment" role="group" aria-label="Выбор темы">
+        <button type="button" data-page-mode="both">Обе темы</button>
+        <button type="button" data-page-mode="dark">Тёмная</button>
+        <button type="button" data-page-mode="light">Светлая</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="stage" class="stage" aria-live="polite"></main>
+
+  <footer class="page-foot">
+    <span><b>OpenWrt Dashboard</b> · концепт интерфейса, 2026</span>
+    <span class="foot-tags">
+      <span class="foot-tag">5 экранов</span>
+      <span class="foot-tag">2 темы</span>
+      <span class="foot-tag">iPhone 390 × 844</span>
+      <span class="foot-tag">read-only</span>
+    </span>
+  </footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const data = {
+    router: { model: "Cudy WR3000S v1", os: "OpenWrt 25.12.7", uptime: "2 ч 34 мин" },
+    wan: {
+      ip: "203.0.113.42", proto: "DHCP", uptime: "2 ч 31 мин", gateway: "203.0.113.1",
+      dns: ["1.1.1.1", "9.9.9.9"], down: 86.4, up: 12.8
+    },
+    trafficDown: [44, 40, 48, 52, 47, 58, 55, 63, 68, 61, 72, 79, 76, 84, 78, 86],
+    trafficUp: [8, 7, 9, 8, 11, 9, 10, 12, 10, 9, 13, 11, 12, 14, 12, 13],
+    metrics: {
+      ram: 62, ramUsed: "146", ramTotal: "234",
+      temp: "61.4", clients: 5, vpnHandshake: "2 мин"
+    },
+    wifi: [
+      { band: "2.4 ГГц", short: "2.4", ssid: "Studio 2.4G", channel: 11, width: "20 МГц", mode: "Wi-Fi 6", clients: 2, load: 32, quality: 72, maxRate: "574 Мбит/с", clientsNames: ["iPhone 15", "Apple TV"] },
+      { band: "5 ГГц", short: "5", ssid: "Studio 5G", channel: 36, width: "80 МГц", mode: "Wi-Fi 6", clients: 3, load: 19, quality: 86, maxRate: "1201 Мбит/с", clientsNames: ["MacBook Pro", "iPhone 15", "iPad Air"] }
+    ],
+    clients: [
+      { name: "MacBook Pro", ip: "192.168.1.12", band: "5 ГГц", signal: -54, rate: 780, rx: "1.8 ГБ", tx: "6.4 ГБ", active: "сейчас", avatar: "MP", tone: "accent", icon: "laptop" },
+      { name: "iPhone 15", ip: "192.168.1.24", band: "5 ГГц", signal: -61, rate: 520, rx: "420 МБ", tx: "1.2 ГБ", active: "сейчас", avatar: "IP", tone: "blue", icon: "phone" },
+      { name: "iPad Air", ip: "192.168.1.31", band: "5 ГГц", signal: -68, rate: 390, rx: "96 МБ", tx: "340 МБ", active: "8 мин назад", avatar: "IA", tone: "violet", icon: "tablet" },
+      { name: "Apple TV", ip: "192.168.1.41", band: "2.4 ГГц", signal: -57, rate: 130, rx: "2.3 ГБ", tx: "180 МБ", active: "сейчас", avatar: "TV", tone: "amber", icon: "tv" },
+      { name: "Echo Dot", ip: "192.168.1.52", band: "2.4 ГГц", signal: -72, rate: 72, rx: "18 МБ", tx: "42 МБ", active: "14 мин назад", avatar: "ED", tone: "blue", icon: "speaker" }
+    ],
+    awg: {
+      client: "amw-phone", allowed: "10.10.10.2/32", handshake: "2 мин назад",
+      listen: "51820", iface: "awg0", addr: "10.10.10.1", rx: "2.1 МБ", tx: "6.5 МБ", uptime: "2 ч 26 мин"
+    }
+  };
+
+  const ICONS = {
+    overview: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+    wifi: '<path d="M2.5 8.7a14.5 14.5 0 0 1 19 0"/><path d="M5.5 12.1a10 10 0 0 1 13 0"/><path d="M8.6 15.6a5.2 5.2 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>',
+    clients: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    vpn: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    settings: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    down: '<path d="M12 4v15"/><polyline points="6 13 12 19 18 13"/>',
+    up: '<path d="M12 20V5"/><polyline points="6 11 12 5 18 11"/>',
+    memory: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+    temp: '<path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4.5 4.5 0 1 0 4 0z"/><line x1="12" y1="9" x2="12" y2="16"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    lock: '<rect x="3.5" y="10.5" width="17" height="11" rx="2.5"/><path d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5"/>',
+    info: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/>',
+    chevron: '<polyline points="9 18 15 12 9 6"/>',
+    signal: '<line x1="4" y1="20" x2="4" y2="16"/><line x1="9" y1="20" x2="9" y2="12"/><line x1="15" y1="20" x2="15" y2="8"/><line x1="21" y1="20" x2="21" y2="4"/>',
+    speed: '<path d="M4 18h16"/><path d="M5 15a8.5 8.5 0 0 1 14 0"/><path d="m12 14 3.5-4"/>',
+    terminal: '<polyline points="4 17 9 12 4 7"/><line x1="12" y1="17" x2="20" y2="17"/>',
+    brand: '<rect x="3" y="5" width="18" height="12" rx="3"/><path d="M8 21h8M12 17v4"/><circle cx="8" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="11" r="1" fill="currentColor" stroke="none"/>'
+  };
+
+  function icon(name, cls) {
+    return `<svg class="icon ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  }
+
+  const state = {
+    mode: "both",
+    screen: "overview",
+    interval: "5с"
+  };
+
+  (function readParams() {
+    const p = new URLSearchParams(location.search);
+    const m = p.get("mode");
+    const s = p.get("screen");
+    if (["both", "dark", "light"].includes(m)) state.mode = m;
+    if (["overview", "wifi", "clients", "vpn", "settings"].includes(s)) state.screen = s;
+    const i = p.get("interval");
+    if (["5с", "10с", "30с"].includes(i)) state.interval = i;
+  })();
+
+  function signalClass(signal) {
+    if (signal >= -60) return "";
+    if (signal >= -70) return "medium";
+    return "weak";
+  }
+  function signalText(signal) {
+    if (signal >= -60) return "Отличный";
+    if (signal >= -70) return "Хороший";
+    return "Слабый";
+  }
+  function signalIcon() {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="20" x2="5" y2="16"/><line x1="10" y1="20" x2="10" y2="12"/><line x1="15" y1="20" x2="15" y2="8"/><line x1="20" y1="20" x2="20" y2="4"/></svg>`;
+  }
+  function chart() {
+    const w = 300, h = 92, top = 8, bottom = 82, left = 3, right = 297, max = 100;
+    const make = (values) => values.map((v, i) => {
+      const x = left + (i / (values.length - 1)) * (right - left);
+      const y = bottom - (v / max) * (bottom - top);
+      return [x, y];
+    });
+    const down = make(data.trafficDown);
+    const up = make(data.trafficUp);
+    const line = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+    const area = `${line(down)} L ${right} ${bottom} L ${left} ${bottom} Z`;
+    const grid = [14, 38, 62].map((y) => `<line class="grid" x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke-dasharray="2 5"/>`).join("");
+    return `<div class="chart">
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="График скорости WAN за последний час">
+        ${grid}
+        <path class="area" d="${area}"/>
+        <path class="line-blue" d="${line(up)}"/>
+        <path class="line-accent" d="${line(down)}"/>
+      </svg>
+      <div class="chart-foot">
+        <div class="legend"><span><i class="accent"></i>Загрузка</span><span><i class="blue"></i>Отдача</span></div>
+        <span>за 60 минут</span>
+      </div>
+    </div>`;
+  }
+
+  function appHeader(screen) {
+    const meta = {
+      overview: ["Обзор сети", "Роутер онлайн · " + data.router.uptime],
+      wifi: ["Wi-Fi", "2 диапазона · 5 клиентов"],
+      clients: ["Клиенты", "Подключены к сети сейчас"],
+      vpn: ["AmneziaWG", "Туннель активен · peer online"],
+      settings: ["Настройки", "Подключение и интерфейс"]
+    }[screen];
+    return `<header class="app-header">
+      <div class="app-topline">
+        <span class="eyebrow">OPENWRT · CUDY WR3000S</span>
+        <span class="live-pill"><span class="pulse"></span>Онлайн</span>
+      </div>
+      <div class="app-title-row">
+        <div><h2>${meta[0]}</h2><p>${meta[1]}</p></div>
+        <button class="round-button" type="button" data-action="refresh" aria-label="Обновить данные">${icon("refresh")}</button>
+      </div>
+    </header>`;
+  }
+
+  function tabs(screen) {
+    const items = [
+      ["overview", "overview", "Обзор"],
+      ["wifi", "wifi", "Wi-Fi"],
+      ["clients", "clients", "Клиенты"],
+      ["vpn", "vpn", "VPN"],
+      ["settings", "settings", "Настройки"]
+    ];
+    return `<nav class="tabbar" aria-label="Основная навигация">${items.map(([id, ic, label]) =>
+      `<button type="button" class="tab ${screen === id ? "active" : ""}" data-tab="${id}" aria-current="${screen === id ? "page" : "false"}">${icon(ic)}<span>${label}</span></button>`
+    ).join("")}<div class="home-indicator"></div></nav>`;
+  }
+
+  function overview() {
+    const m = data.metrics;
+    const wifiRows = data.wifi.map((w, i) => `<div class="wifi-row">
+      <div class="band-mark ${i === 0 ? "b24" : "b5"}">${w.short}</div>
+      <div class="wifi-main"><strong>${w.ssid}</strong><small>${w.band} · канал ${w.channel} · ${w.width}</small></div>
+      <div class="wifi-side"><div class="count">${w.clients} клиента</div><div class="mini-load"><div class="bar ${i === 0 ? "blue" : ""}"><i style="width:${w.load}%"></i></div>${w.load}%</div></div>
+    </div>`).join("");
+    const clientRows = data.clients.slice(0, 3).map((c) => `<div class="client-row">
+      <div class="avatar ${c.tone === "accent" ? "" : c.tone}">${c.avatar}</div>
+      <div class="client-main"><strong>${c.name}</strong><small>${c.ip} · ${c.band}</small></div>
+      <div class="client-side"><span class="signal-chip ${signalClass(c.signal)}">${signalIcon()}${signalText(c.signal)}</span><div class="rate">${c.rate} Мбит/с</div></div>
+    </div>`).join("");
+    return `
+      <section class="card hero" aria-label="Состояние WAN">
+        <div class="hero-head">
+          <div>
+            <div class="label">WAN · ${data.wan.proto}</div>
+            <div class="ip-line"><span class="ip">${data.wan.ip}</span><button class="copy-button" type="button" data-action="copy" data-copy="${data.wan.ip}" aria-label="Скопировать IP">${icon("copy")}</button></div>
+          </div>
+        </div>
+        <div class="hero-note"><span class="hero-status"><i></i>WAN активен</span><span class="dot-sep"></span><span>Uptime <b>${data.wan.uptime}</b></span><span class="dot-sep"></span><span>Шлюз <b class="mono">${data.wan.gateway}</b></span></div>
+        ${chart()}
+        <div class="speed-row">
+          <div class="speed"><div class="speed-icon down">${icon("down")}</div><div class="speed-copy"><span>Загрузка</span><strong>${data.wan.down} <small>Мбит/с</small></strong></div></div>
+          <div class="speed"><div class="speed-icon up">${icon("up")}</div><div class="speed-copy"><span>Отдача</span><strong>${data.wan.up} <small>Мбит/с</small></strong></div></div>
+        </div>
+      </section>
+
+      <div class="metric-grid">
+        <div class="card metric">
+          <div class="metric-top"><span class="label">Память</span><span class="icon-box accent">${icon("memory")}</span></div>
+          <div class="metric-value">${m.ram}<span class="unit">%</span></div>
+          <div class="metric-sub">${m.ramUsed} из ${m.ramTotal} МБ</div>
+          <div class="bar"><i style="width:${m.ram}%"></i></div>
+        </div>
+        <div class="card metric">
+          <div class="metric-top"><span class="label">Температура</span><span class="icon-box amber">${icon("temp")}</span></div>
+          <div class="metric-value">${m.temp}<span class="unit">°C</span></div>
+          <div class="metric-sub">CPU · в норме</div>
+          <div class="bar amber"><i style="width:${Math.min(100, Math.round((parseFloat(m.temp) / 90) * 100))}%"></i></div>
+        </div>
+        <div class="card metric">
+          <div class="metric-top"><span class="label">Клиенты Wi-Fi</span><span class="icon-box blue">${icon("users")}</span></div>
+          <div class="metric-value">${m.clients}</div>
+          <div class="metric-sub">на двух диапазонах</div>
+          <div class="bar blue"><i style="width:62%"></i></div>
+        </div>
+        <div class="card metric">
+          <div class="metric-top"><span class="label">VPN peer</span><span class="icon-box violet">${icon("vpn")}</span></div>
+          <div class="metric-value">${m.vpnHandshake}<small>&nbsp;назад</small></div>
+          <div class="metric-sub">amw-phone · handshake</div>
+          <div class="bar violet"><i style="width:88%"></i></div>
+        </div>
+      </div>
+
+      <div class="section-head"><h3>Wi-Fi</h3><button class="link-button" type="button" data-tab="wifi">Все сети ${icon("chevron")}</button></div>
+      <div class="card list-card">${wifiRows}</div>
+
+      <div class="section-head"><h3>Сейчас в сети</h3><button class="link-button" type="button" data-tab="clients">Все клиенты ${icon("chevron")}</button></div>
+      <div class="card list-card">${clientRows}</div>
+
+      <div class="card vpn-strip">
+        <div class="shield">${icon("vpn")}</div>
+        <div class="vpn-copy"><strong>AmneziaWG · ${data.awg.client}</strong><small>Handshake ${data.awg.handshake} · ${data.awg.allowed}</small></div>
+        <span class="status-word">Активен</span>
+      </div>`;
+  }
+
+  function wifiScreen() {
+    return `<p class="screen-lead">Два радио работают в разных диапазонах. Загрузка канала и качество связи обновляются при каждом опросе.</p>
+      ${data.wifi.map((w, i) => `<section class="card radio-card">
+        <div class="radio-head">
+          <span class="band-pill ${i === 0 ? "blue" : ""}"><i></i>${w.band}</span>
+          <span class="mode">${w.mode} · ${w.width}</span>
+        </div>
+        <h3 class="radio-name">${w.ssid}</h3>
+        <div class="radio-desc">Канал ${w.channel} · до ${w.maxRate} · качество ${w.quality}%</div>
+        <div class="radio-stats">
+          <div><span>Клиенты</span><strong>${w.clients}</strong></div>
+          <div><span>Канал</span><strong>${w.channel}<small> / ${w.width}</small></strong></div>
+          <div><span>Загрузка</span><strong>${w.load}<small>%</small></strong></div>
+        </div>
+        <div class="load-row"><span>Загрузка эфира</span><strong>${w.load}%</strong></div>
+        <div class="bar ${i === 0 ? "blue" : ""}"><i style="width:${w.load}%"></i></div>
+        <div class="radio-foot">${w.clientsNames.map((n) => `<span class="chip">${icon("clients")} ${n}</span>`).join("")}</div>
+      </section>`).join("")}`;
+  }
+
+  function clientsScreen() {
+    const cards = data.clients.map((c) => `<section class="card client-card">
+      <div class="client-card-top">
+        <div class="avatar ${c.tone === "accent" ? "" : c.tone}">${c.avatar}</div>
+        <div class="client-main"><strong>${c.name}</strong><small>${c.ip} · ${c.band} · ${c.active}</small></div>
+        <div class="client-side"><span class="signal-chip ${signalClass(c.signal)}">${signalIcon()}${c.signal} dBm</span><div class="rate">${c.rate} Мбит/с</div></div>
+      </div>
+      <div class="client-card-meta">
+        <div class="client-kv"><span>Трафик RX</span><strong>${c.rx}</strong></div>
+        <div class="client-kv"><span>Трафик TX</span><strong>${c.tx}</strong></div>
+        <div class="client-kv right"><span>Качество</span><strong>${signalText(c.signal)}</strong></div>
+      </div>
+    </section>`).join("");
+    return `<div class="summary-row">
+        <div class="card summary-card"><strong>${data.clients.length}</strong><span>подключено</span></div>
+        <div class="card summary-card"><strong>3</strong><span>в 5 ГГц</span></div>
+        <div class="card summary-card"><strong>2</strong><span>в 2.4 ГГц</span></div>
+      </div>
+      ${cards}`;
+  }
+
+  function vpnScreen() {
+    return `<section class="card vpn-hero">
+        <div class="vpn-hero-top">
+          <div class="vpn-icon">${icon("vpn")}</div>
+          <span class="live-pill"><span class="pulse"></span>Подключено</span>
+        </div>
+        <h3>Туннель AmneziaWG активен</h3>
+        <p>Мобильный клиент может безопасно обращаться к API роутера через ${data.awg.addr} в любой сети.</p>
+      </section>
+      <div class="vpn-facts">
+        <div class="card stat-card"><span>Интерфейс</span><strong>${data.awg.iface}</strong><small>${data.awg.addr}/24</small></div>
+        <div class="card stat-card"><span>Listen port</span><strong>${data.awg.listen}</strong><small>UDP · AmneziaWG</small></div>
+        <div class="card stat-card"><span>Uptime</span><strong>${data.awg.uptime}</strong><small>туннель поднят</small></div>
+        <div class="card stat-card"><span>Handshake</span><strong>${data.awg.handshake}</strong><small>последняя активность</small></div>
+      </div>
+      <div class="section-head"><h3>Peer</h3><span class="section-meta">1 подключён</span></div>
+      <div class="card peer-card">
+        <div class="peer-head">
+          <div class="avatar">${icon("clients")}</div>
+          <div class="client-main"><strong>${data.awg.client}</strong><small>${data.awg.allowed} · телефон</small></div>
+          <span class="live-pill"><span class="pulse"></span>Онлайн</span>
+        </div>
+        <div class="peer-stats">
+          <div class="traffic-line"><i></i><span>RX</span> ${data.awg.rx}</div>
+          <div class="traffic-line up"><i></i><span>TX</span> ${data.awg.tx}</div>
+        </div>
+      </div>
+      <p class="readonly-note">${icon("info")} Ключи и preshared-ключи никогда не передаются в API и не отображаются в приложении.</p>`;
+  }
+
+  function settingsScreen(theme) {
+    return `<div class="section-head" style="margin-top:0"><h3>Подключение</h3></div>
+      <section class="card settings-card">
+        <div class="field"><label>Домашняя сеть · LAN</label><div class="input-mock"><span class="scheme">http://</span>192.168.1.1:51900</div></div>
+        <div class="field"><label>Через AmneziaWG · VPN</label><div class="input-mock"><span class="scheme">http://</span>10.10.10.1:51900</div></div>
+        <div class="inline-field">
+          <span class="field-label">Интервал опроса</span>
+          <div class="segmented-mini">${["5с", "10с", "30с"].map((i) => `<button type="button" data-interval="${i}" class="${state.interval === i ? "active" : ""}">${i}</button>`).join("")}</div>
+        </div>
+        <button class="primary-button" type="button" data-action="test">${icon("refresh")} Проверить соединение</button>
+      </section>
+      <div class="section-head"><h3>Безопасность</h3></div>
+      <div class="card settings-list">
+        <div class="settings-row"><span class="icon-box">${icon("lock")}</span><div class="settings-row-copy"><strong>API-токен</strong><small>Хранится в защищённом хранилище устройства</small></div><span class="masked">••••••••</span></div>
+        <div class="settings-row"><span class="icon-box">${icon("terminal")}</span><div class="settings-row-copy"><strong>Доступ</strong><small>Только чтение · LAN и AmneziaWG</small></div><span class="chip">read-only</span></div>
+      </div>
+      <div class="section-head"><h3>Оформление</h3></div>
+      <div class="card theme-card">
+        <div class="theme-card-copy"><strong>Тема приложения</strong><small>Тёмная или светлая</small></div>
+        <div class="theme-choices">
+          <button type="button" data-mode="dark" class="${theme === "dark" ? "active" : ""}"><i class="theme-swatch dark"></i>Тёмная</button>
+          <button type="button" data-mode="light" class="${theme === "light" ? "active" : ""}"><i class="theme-swatch light"></i>Светлая</button>
+        </div>
+      </div>
+      <p class="readonly-note">${icon("info")} Приложение только для просмотра. Настройки роутера, Wi-Fi и VPN не изменяются.</p>`;
+  }
+
+  function statusBar() {
+    return `<div class="statusbar"><span>9:41</span><span class="island"></span><span class="status-icons">${icon("signal")}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 8.7a14.5 14.5 0 0 1 19 0"/><path d="M5.5 12.1a10 10 0 0 1 13 0"/><path d="M8.6 15.6a5.2 5.2 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="3"/><rect x="4" y="9" width="11" height="6" rx="1.2" fill="currentColor" stroke="none"/><path d="M21 10.5v3"/></svg></span></div>`;
+  }
+
+  function device(theme) {
+    const screenMap = { overview: overview, wifi: wifiScreen, clients: clientsScreen, vpn: vpnScreen, settings: () => settingsScreen(theme) };
+    const content = (screenMap[state.screen] || overview)();
+    const themeLabel = theme === "dark" ? "Тёмная тема" : "Светлая тема";
+    return `<div class="device-wrap">
+      <div class="device-caption" style="--cap:${theme === "dark" ? "#59e2bd" : "#0d9b76"}"><span class="cap-dot"></span>${themeLabel}</div>
+      <div class="device theme-${theme}">
+        <div class="screen">
+          ${statusBar()}
+          ${appHeader(state.screen)}
+          <main class="content">${content}</main>
+          ${tabs(state.screen)}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function render() {
+    const stage = document.getElementById("stage");
+    const themes = state.mode === "both" ? ["dark", "light"] : [state.mode];
+    stage.innerHTML = themes.map(device).join("");
+    document.querySelectorAll("[data-page-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.pageMode === state.mode);
+    });
+  }
+
+  let toastTimer = null;
+  function showToast(message) {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast("IP скопирован: " + text);
+        return;
+      }
+    } catch (e) {}
+    showToast("IP для копирования: " + text);
+  }
+
+  document.addEventListener("click", (event) => {
+    const pageMode = event.target.closest("[data-page-mode]");
+    if (pageMode) {
+      state.mode = pageMode.dataset.pageMode;
+      render();
+      return;
+    }
+    const tab = event.target.closest("[data-tab]");
+    if (tab) {
+      state.screen = tab.dataset.tab;
+      render();
+      return;
+    }
+    const mode = event.target.closest("[data-mode]");
+    if (mode) {
+      state.mode = mode.dataset.mode;
+      render();
+      return;
+    }
+    const interval = event.target.closest("[data-interval]");
+    if (interval) {
+      state.interval = interval.dataset.interval;
+      render();
+      showToast("Интервал опроса: " + state.interval);
+      return;
+    }
+    const action = event.target.closest("[data-action]");
+    if (!action) return;
+    if (action.dataset.action === "copy") {
+      copyText(action.dataset.copy);
+    } else if (action.dataset.action === "refresh") {
+      showToast("Данные обновлены");
+    } else if (action.dataset.action === "test") {
+      showToast("Соединение установлено · 64 мс");
+    }
+  });
+
+  document.getElementById("brandMark").innerHTML = icon("brand");
+  render();
+</script>
+</body>
+</html>

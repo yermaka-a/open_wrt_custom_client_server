@@ -1,0 +1,41 @@
+# Зависимости и сгенерированные каталоги
+mobile/node_modules/
+mobile/android/
+mobile/ios/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/expo-env.d.ts
+mobile/*.tsbuildinfo
+mobile/.kotlin/
+mobile/.metro-health-check*
+
+# Локальная служебная информация агентных инструментов
+mobile/.agents/
+mobile/skills-lock.json
+mobile/AGENTS.md
+
+# Сборки и подписи (APK — только в GitHub Releases/локально)
+artifacts/*.apk
+artifacts/*.aab
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+
+# Локальные env/IDE
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.log
