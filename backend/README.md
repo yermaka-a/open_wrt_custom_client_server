@@ -134,6 +134,13 @@ URL подписки хранится в `/etc/ucode-dashboard/podkop-subscripti
 метки, задержки и статусы. `podkop_select` вызывает
 `PUT /proxies/main-out` в Clash API (`main-urltest-out` для `auto`).
 
+Список узлов в `GET /api/podkop` всегда строится из текущих
+`podkop.main.urltest_proxy_links`; `podkop-state.json` используется только для
+меток и статистики подписки, если состав ссылок совпадает
+(`subscription.state_matches=true`). Если ссылки удаляли или добавляли вручную,
+удалённые узлы исчезают из ответа сразу, а метки берутся из фрагмента ссылки
+`#...` (или «Узел N»).
+
 Режим только проверки (ничего не меняет):
 
 ```sh

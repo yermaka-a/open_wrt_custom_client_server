@@ -920,6 +920,49 @@ function command_json(cmd) {
 	}
 }
 
+function hex_nibble(c) {
+	const o = ord(lc(c));
+	if (o >= 48 && o <= 57)
+		return o - 48;
+	if (o >= 97 && o <= 102)
+		return o - 87;
+	return -1;
+}
+
+function uri_decode_utf8(s) {
+	let out = '';
+	let i = 0;
+	const n = length(s);
+	while (i < n) {
+		const c = substr(s, i, 1);
+		if (c == '+') {
+			out += ' ';
+			i++;
+		} else if (c == '%' && i + 2 < n) {
+			const hi = hex_nibble(substr(s, i + 1, 1));
+			const lo = hex_nibble(substr(s, i + 2, 1));
+			if (hi >= 0 && lo >= 0) {
+				out += chr(hi * 16 + lo);
+				i += 3;
+			} else {
+				out += c;
+				i++;
+			}
+		} else {
+			out += c;
+			i++;
+		}
+	}
+	return out;
+}
+
+function link_label(link) {
+	const m = match(link, /#(.*)$/);
+	if (m == null || m[1] == null)
+		return '';
+	return trim(uri_decode_utf8(m[1]));
+}
+
 function collect_podkop(delays, tested) {
 	const state = read_file_json(PODKOP_STATE_FILE);
 	const clash = command_json(PODKOP_CLASH_PROXIES);
@@ -931,12 +974,89 @@ function collect_podkop(delays, tested) {
 	const manual = selectorNow != null && selectorNow != 'main-urltest-out';
 	const selected = manual ? selectorNow : groupNow;
 
+	const stateNodes = state && type(state.nodes) == 'array' ? state.nodes : [];
+	const rawLinks = run_command('/sbin/uci -q get podkop.main.urltest_proxy_links');
+	const uciOk = rawLinks != null;
+	let links = [];
+	if (uciOk) {
+		const parts = split(trim(rawLinks), /[ \t\r\n]+/);
+		for (let i = 0; i < length(parts); i++) {
+			if (match(parts[i], /^[a-z0-9+.-]+:\/\//))
+				links[length(links)] = parts[i];
+		}
+	}
+
+	// state хранит метки последнего обновления подписки. Используем их, только
+	// если состав ссылок совпадает; иначе список и метки берём из текущих ссылок.
+	let stateMatches = false;
+	if (length(links) > 0 && length(stateNodes) == length(links)) {
+		stateMatches = true;
+		for (let i = 0; i < length(links); i++) {
+			const frag = link_label(links[i]);
+			const sl = stateNodes[i] && stateNodes[i].label ? stateNodes[i].label : '';
+			if (frag != '' && frag != sl) {
+				stateMatches = false;
+				break;
+			}
+		}
+	}
+
 	let nodes = [];
 	let count = 0;
 
-	if (state && type(state.nodes) == 'array' && length(state.nodes) > 0) {
-		for (let i = 0; i < length(state.nodes); i++) {
-			const info = state.nodes[i];
+	if (length(links) > 0) {
+		for (let i = 0; i < length(links); i++) {
+			const tag = 'main-' + (i + 1) + '-out';
+			let delay = null;
+
+			if (delays != null) {
+				const rawDelay = getv(delays, tag);
+				if (rawDelay != null && +rawDelay > 0)
+					delay = +rawDelay;
+			} else {
+				const proxy = getv(proxies, tag);
+				if (proxy && type(proxy.history) == 'array' && length(proxy.history) > 0) {
+					const last = proxy.history[length(proxy.history) - 1];
+					if (last && last.delay != null && +last.delay > 0)
+						delay = +last.delay;
+				}
+			}
+
+			let label = '';
+			let profile = null;
+			let component = null;
+			if (stateMatches && i < length(stateNodes) && stateNodes[i]) {
+				const sn = stateNodes[i];
+				label = sn.label ? sn.label : '';
+				profile = sn.profile ? sn.profile : null;
+				component = sn.tag ? sn.tag : null;
+			}
+			if (label == '') {
+				label = link_label(links[i]);
+				const sep = index(label, ' · ');
+				if (sep >= 0) {
+					profile = substr(label, 0, sep);
+					component = substr(label, sep + 3);
+				}
+			}
+			if (label == '')
+				label = 'Узел ' + (i + 1);
+
+			nodes[length(nodes)] = {
+				tag: tag,
+				label: label,
+				profile: profile,
+				component: component,
+				delay_ms: delay,
+				selected: selected == tag
+			};
+		}
+		count = length(links);
+	} else if (!uciOk && length(stateNodes) > 0) {
+		// UCI недоступен — используем сохранённые метки как запасной вариант.
+		stateMatches = true;
+		for (let i = 0; i < length(stateNodes); i++) {
+			const info = stateNodes[i];
 			const tag = 'main-' + (i + 1) + '-out';
 			let delay = null;
 
@@ -962,45 +1082,7 @@ function collect_podkop(delays, tested) {
 				selected: selected == tag
 			};
 		}
-		count = length(state.nodes);
-	} else {
-		const rawLinks = run_command('/sbin/uci -q get podkop.main.urltest_proxy_links');
-		let links = [];
-		if (rawLinks != null) {
-			const parts = split(trim(rawLinks), /[ \t\r\n]+/);
-			for (let i = 0; i < length(parts); i++) {
-				if (match(parts[i], /^vless:\/\//))
-					links[length(links)] = parts[i];
-			}
-		}
-
-		for (let i = 0; i < length(links); i++) {
-			const tag = 'main-' + (i + 1) + '-out';
-			let delay = null;
-
-			if (delays != null) {
-				const rawDelay = getv(delays, tag);
-				if (rawDelay != null && +rawDelay > 0)
-					delay = +rawDelay;
-			} else {
-				const proxy = getv(proxies, tag);
-				if (proxy && type(proxy.history) == 'array' && length(proxy.history) > 0) {
-					const last = proxy.history[length(proxy.history) - 1];
-					if (last && last.delay != null && +last.delay > 0)
-						delay = +last.delay;
-				}
-			}
-
-			nodes[length(nodes)] = {
-				tag: tag,
-				label: 'Узел ' + (i + 1),
-				profile: null,
-				component: null,
-				delay_ms: delay,
-				selected: selected == tag
-			};
-		}
-		count = length(links);
+		count = length(stateNodes);
 	}
 
 	const upd = read_file_json(PODKOP_UPDATE_STATUS_FILE);
@@ -1029,9 +1111,10 @@ function collect_podkop(delays, tested) {
 			update_phase: updatePhase,
 			update_error: updateError,
 			updated_at: state && state.updated_at != null ? +state.updated_at : null,
-			count: state && state.count != null ? +state.count : count,
-			candidate_count: state && state.candidate_count != null ? +state.candidate_count : null,
-			finalmask_skipped: state && state.finalmask_skipped != null ? +state.finalmask_skipped : null
+			count: count,
+			candidate_count: stateMatches && state && state.candidate_count != null ? +state.candidate_count : null,
+			finalmask_skipped: stateMatches && state && state.finalmask_skipped != null ? +state.finalmask_skipped : null,
+			state_matches: stateMatches
 		},
 		selected: selected,
 		mode: manual ? 'manual' : 'auto',

@@ -165,8 +165,8 @@ cd C:\owd\android
 APK: `android/app/build/outputs/apk/release/app-release.apk`. Package —
 `com.openwrt.dashboard`. Release подписан debug-keystore из Expo-шаблона
 (для установки на телефон достаточно; для магазина нужен собственный
-keystore). Собранный APK (arm64-v8a, 34.42 МБ) лежит в
-`../artifacts/openwrt-dashboard-1.0.0-arm64.apk`.
+keystore). Собранный APK (arm64-v8a, 34.45 МБ, версия 1.1.0) лежит в
+`../artifacts/openwrt-dashboard-1.1.0-arm64.apk`.
 
 Иконки (`assets/icon.png`, `android-icon-{foreground,background,monochrome}.png`,
 `favicon.png`, `splash-icon.png`) генерируются скриптом

@@ -1,14 +1,17 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 
+import { ApiError, fetchPodkop, requestAction } from '../api/client';
 import { Screen } from '../components/Screen';
 import { Card, IconBox, LivePill, SectionHeader, type Tone } from '../components/ui';
+import { actionErrorMessage } from '../lib/actionError';
 import { formatAgeAgo, formatBytes } from '../lib/format';
 import { useDashboard } from '../state/DashboardProvider';
 import { monoFont, radius, type ThemeColors } from '../theme/tokens';
-import type { AwgPeer } from '../types/api';
+import type { AwgPeer, PodkopResponse } from '../types/api';
 
 function latestHandshake(peers: AwgPeer[]): number | null {
   const values = peers
@@ -18,12 +21,75 @@ function latestHandshake(peers: AwgPeer[]): number | null {
 }
 
 export function VpnScreen() {
-  const { data, colors } = useDashboard();
+  const { data, colors, token, writeKey, connection, settings } = useDashboard();
+  const baseUrl = connection?.baseUrl ?? settings.lanUrl;
+  const router = useRouter();
   const awg = data?.awg;
   const peers = awg?.peers ?? [];
   const handshake = latestHandshake(peers);
   const up = awg?.up === true;
   const active = up && handshake != null && handshake <= 180;
+  const keyReady = writeKey.trim().length > 0;
+
+  const [podkop, setPodkop] = useState<PodkopResponse | null>(null);
+  const [podkopLoading, setPodkopLoading] = useState(false);
+  const [podkopError, setPodkopError] = useState<string | null>(null);
+  const [podkopNotice, setPodkopNotice] = useState<string | null>(null);
+  const [podkopActionError, setPodkopActionError] = useState<string | null>(null);
+  const [switching, setSwitching] = useState<string | null>(null);
+
+  const loadPodkop = useCallback(async () => {
+    if (!token) return;
+    setPodkopLoading(true);
+    setPodkopError(null);
+    try {
+      const result = await fetchPodkop(baseUrl, token);
+      setPodkop(result.data);
+    } catch (err) {
+      if (err instanceof ApiError && err.kind === 'unauthorized') {
+        setPodkopError('Токен не принят');
+      } else if (err instanceof ApiError && err.status === 404) {
+        setPodkopError('Podkop API недоступен на роутере');
+      } else if (err instanceof ApiError && (err.kind === 'network' || err.kind === 'timeout')) {
+        setPodkopError('Нет соединения с роутером');
+      } else {
+        setPodkopError('Не удалось получить узлы Podkop');
+      }
+    } finally {
+      setPodkopLoading(false);
+    }
+  }, [baseUrl, token]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadPodkop();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadPodkop]);
+
+  const selectPodkop = async (target: string, title: string) => {
+    if (switching != null) return;
+    if (!keyReady) {
+      setPodkopActionError('Сначала сохраните write-passkey в «Управлении роутером».');
+      return;
+    }
+    setSwitching(target);
+    setPodkopNotice(null);
+    setPodkopActionError(null);
+    try {
+      const result = await requestAction(baseUrl, writeKey, 'podkop_select', target);
+      if (!result.executed) {
+        setPodkopActionError('Роутер не переключил сервер.');
+        return;
+      }
+      setPodkopNotice(target === 'auto' ? 'Включён автовыбор сервера (URL-test).' : `Выбран сервер: ${title}`);
+      await loadPodkop();
+    } catch (err) {
+      setPodkopActionError(actionErrorMessage(err));
+    } finally {
+      setSwitching(null);
+    }
+  };
 
   const stateLabel = awg?.up == null ? 'Нет данных' : up ? (active ? 'Активен' : 'Поднят') : 'Выключен';
   const stateTone: Tone = active ? 'accent' : awg?.up == null ? 'muted' : up ? 'amber' : 'muted';
@@ -81,6 +147,109 @@ export function VpnScreen() {
               <Fact colors={colors} label="Peers" value={String(peers.length)} />
             </View>
           </LinearGradient>
+
+          <SectionHeader
+            colors={colors}
+            title="Podkop · обход"
+            actionLabel={podkopLoading ? 'Обновляем…' : 'Все настройки'}
+            onAction={() => router.push('/bypass')}
+          />
+          <Card colors={colors} style={styles.podkopCard}>
+            {podkopError ? (
+              <Text style={[styles.podkopHint, { color: colors.muted }]}>{podkopError}</Text>
+            ) : podkop ? (
+              <>
+                <View style={styles.podkopHead}>
+                  <View style={styles.podkopHeadCopy}>
+                    <Text style={[styles.podkopCurrentLabel, { color: colors.muted }]}>ТЕКУЩИЙ СЕРВЕР</Text>
+                    <Text style={[styles.podkopCurrent, { color: colors.text }]} numberOfLines={1}>
+                      {podkop.nodes.find((node) => node.selected)?.label ?? 'не выбран'}
+                    </Text>
+                  </View>
+                  <LivePill
+                    colors={colors}
+                    label={podkop.mode === 'manual' ? 'вручную' : 'автовыбор'}
+                    tone={podkop.mode === 'manual' ? 'amber' : 'blue'}
+                  />
+                </View>
+                <Text style={[styles.podkopHint, { color: colors.muted }]}>
+                  Нажмите на сервер, чтобы переключить Podkop. Это не меняет туннель AmneziaWG.
+                </Text>
+                {podkopNotice ? (
+                  <Text style={[styles.podkopHint, { color: colors.accent }]}>{podkopNotice}</Text>
+                ) : null}
+                {podkopActionError ? (
+                  <Text style={[styles.podkopHint, { color: colors.red }]}>{podkopActionError}</Text>
+                ) : null}
+                {podkop.nodes.length ? (
+                  podkop.nodes.map((node, index) => {
+                    const disabled = node.selected || switching != null;
+                    return (
+                      <Pressable
+                        key={node.tag}
+                        onPress={() => void selectPodkop(node.tag, node.label)}
+                        disabled={disabled}
+                        accessibilityRole="button"
+                        accessibilityLabel={node.selected ? `${node.label}: выбран` : `Переключиться на ${node.label}`}
+                        accessibilityState={{ selected: node.selected, disabled }}
+                        style={({ pressed }) => [
+                          styles.podkopRow,
+                          index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                          { opacity: node.selected ? 1 : switching != null ? 0.45 : pressed ? 0.7 : 1 },
+                        ]}
+                      >
+                        <View style={styles.podkopRowCopy}>
+                          <Text style={[styles.podkopName, { color: colors.text }]} numberOfLines={1}>
+                            {node.label}
+                          </Text>
+                          <Text style={[styles.podkopSub, { color: colors.muted }]} numberOfLines={1}>
+                            {node.delay_ms != null ? `${node.delay_ms} мс` : podkop.tested ? 'не отвечает' : 'нет данных'}
+                          </Text>
+                        </View>
+                        {node.selected ? (
+                          <LivePill colors={colors} label="выбран" tone="accent" />
+                        ) : switching === node.tag ? (
+                          <ActivityIndicator size="small" color={colors.muted} />
+                        ) : (
+                          <Ionicons name="chevron-forward" size={15} color={colors.faint} />
+                        )}
+                      </Pressable>
+                    );
+                  })
+                ) : (
+                  <Text style={[styles.podkopHint, { color: colors.muted }]}>
+                    Podkop не вернул узлы. Проверьте настройки на экране «Обход».
+                  </Text>
+                )}
+                {podkop.mode === 'manual' ? (
+                  <Pressable
+                    onPress={() => void selectPodkop('auto', 'автовыбор')}
+                    disabled={switching != null}
+                    accessibilityRole="button"
+                    accessibilityLabel="Вернуть автовыбор сервера"
+                    style={({ pressed }) => [
+                      styles.podkopAutoButton,
+                      { backgroundColor: colors.surface2, borderColor: colors.border, opacity: switching != null ? 0.45 : pressed ? 0.7 : 1 },
+                    ]}
+                  >
+                    {switching === 'auto' ? (
+                      <ActivityIndicator size="small" color={colors.textSoft} />
+                    ) : (
+                      <Ionicons name="sync-outline" size={15} color={colors.textSoft} />
+                    )}
+                    <Text style={[styles.podkopAutoText, { color: colors.textSoft }]}>Вернуть автовыбор (URL-test)</Text>
+                  </Pressable>
+                ) : null}
+                {!keyReady ? (
+                  <Text style={[styles.podkopHint, { color: colors.amber }]}>
+                    Для переключения нужен write-passkey: «Настройки → Управление роутером».
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={[styles.podkopHint, { color: colors.muted }]}>Загружаем Podkop…</Text>
+            )}
+          </Card>
 
           <SectionHeader
             colors={colors}
@@ -434,5 +603,69 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     lineHeight: 17,
     textAlign: 'center',
+  },
+  podkopCard: {
+    borderRadius: radius.cardSmall,
+    paddingHorizontal: 14,
+    paddingTop: 13,
+    paddingBottom: 12,
+  },
+  podkopHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  podkopHeadCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  podkopCurrentLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
+  podkopCurrent: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  podkopHint: {
+    marginTop: 7,
+    fontSize: 10.5,
+    lineHeight: 15,
+  },
+  podkopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingVertical: 10,
+  },
+  podkopRowCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  podkopName: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  podkopSub: {
+    marginTop: 2,
+    fontSize: 9.5,
+    fontFamily: monoFont,
+  },
+  podkopAutoButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    marginTop: 8,
+    paddingVertical: 10,
+    borderRadius: radius.button,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  podkopAutoText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });

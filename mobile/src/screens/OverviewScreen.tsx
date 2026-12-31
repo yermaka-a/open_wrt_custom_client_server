@@ -173,6 +173,10 @@ function OverviewContent({
             </View>
           </View>
         </View>
+        <Text style={[styles.speedNote, { color: colors.muted }]}>
+          Фактический трафик интерфейса WAN за последний интервал опроса (формула: Δбайт × 8 / Δсек / 1 000 000).
+          Это не link rate Wi-Fi и не скорость тарифа; средние и максимумы — в «Ресурсах» → «Тренды».
+        </Text>
       </LinearGradient>
 
       <View style={styles.metricGrid}>
@@ -489,6 +493,11 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '500',
     letterSpacing: 0,
+  },
+  speedNote: {
+    marginTop: 9,
+    fontSize: 10,
+    lineHeight: 14,
   },
   metricGrid: {
     flexDirection: 'row',

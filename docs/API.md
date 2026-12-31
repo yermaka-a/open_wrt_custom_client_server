@@ -302,8 +302,11 @@ preshared-ключи не читаются и не возвращаются.
 
 Состояние Podkop: список серверов, выбранный узел и метаданные подписки.
 Только чтение; URL подписки, VLESS-ссылки и Reality-ключи в ответ **не
-возвращаются**. Данные берутся из `/etc/ucode-dashboard/podkop-state.json`
-(если он есть) и Clash API Podkop `http://192.168.1.1:9090/proxies`.
+возвращаются**. Список узлов строится из **текущих** ссылок
+`podkop.main.urltest_proxy_links`; `/etc/ucode-dashboard/podkop-state.json`
+используется только для красивых меток и статистики подписки, если состав
+ссылок совпадает. Выбранный узел/режим берутся из Clash API Podkop
+`http://192.168.1.1:9090/proxies`.
 
 ```json
 {
@@ -318,7 +321,8 @@ preshared-ключи не читаются и не возвращаются.
     "updated_at": 1798571510,
     "count": 7,
     "candidate_count": 11,
-    "finalmask_skipped": 5
+    "finalmask_skipped": 5,
+    "state_matches": true
   },
   "selected": "main-1-out",
   "mode": "auto",
@@ -347,9 +351,10 @@ preshared-ключи не читаются и не возвращаются.
 | `subscription.update_phase` | string\|null | фаза: `starting`, `download`, `convert`, `validate`, `backup`, `apply`, `reload`, `verify`, `rollback` |
 | `subscription.update_error` | string\|null | код последней ошибки обновления (`null` при успехе); устаревший `running` старше 180 с превращается в `timeout` |
 | `subscription.updated_at` | int\|null | время последнего успешного обновления, unix-секунды |
-| `subscription.count` | int | число узлов |
-| `subscription.candidate_count` | int\|null | совместимых outbound’ов до дедупликации |
-| `subscription.finalmask_skipped` | int\|null | пропущено узлов с `finalmask` |
+| `subscription.count` | int | фактическое число ссылок в `urltest_proxy_links` (живое значение) |
+| `subscription.candidate_count` | int\|null | совместимых outbound’ов до дедупликации; только если `state_matches=true` |
+| `subscription.finalmask_skipped` | int\|null | пропущено узлов с `finalmask`; только если `state_matches=true` |
+| `subscription.state_matches` | bool | `true`, если `podkop-state.json` соответствует текущим ссылкам; `false` — список изменяли вручную (метки берутся из фрагмента ссылки или «Узел N») |
 | `selected` | string\|null | тег активного узла: `main-out` в ручном режиме или выбор URL-test в авторежиме |
 | `mode` | string | `auto` — активен URL-test (`main-out` указывает на `main-urltest-out`); `manual` — пользователь закрепил узел кнопкой |
 | `auto_selected` | string\|null | текущий выбор URL-test (`main-urltest-out.now`) независимо от ручного закрепления |
@@ -359,12 +364,16 @@ preshared-ключи не читаются и не возвращаются.
 | `nodes[].profile` | string\|null | профиль из подписки |
 | `nodes[].component` | string\|null | имя outbound’а внутри профиля |
 | `nodes[].delay_ms` | int\|null | задержка из истории Clash API; `null` — нет данных |
-| `nodes[].selected` | bool | выбран URL-test’ом сейчас |
+| `nodes[].selected` | bool | активный узел (ручной выбор или выбор URL-test) |
 | `tested` | bool | `true` только для `/api/podkop/ping` |
 | `clash_api` | bool | удалось ли прочитать Clash API Podkop |
 
-Если state-файла нет, список строится из `podkop.main.urltest_proxy_links`
-с метками «Узел N». Задержки тогда берутся из истории Clash API.
+Если state-файла нет или он устарел (например, ты удалил/добавил ссылки в
+Podkop вручную), показываются только текущие ссылки: метки декодируются из
+фрагмента `#...` VLESS-ссылки, а при его отсутствии используются «Узел N».
+Удалённые ссылки исчезают из ответа сразу после изменения UCI-конфига Podkop.
+Задержки берутся из истории Clash API; для `/api/podkop/ping` — из свежего
+URL-test.
 
 ## `GET /api/podkop/ping`
 

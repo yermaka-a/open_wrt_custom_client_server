@@ -723,6 +723,12 @@ export function BypassScreen() {
         </Pressable>
       ) : null}
 
+      {podkop && podkop.subscription.state_matches === false && podkop.node_count > 0 ? (
+        <Text style={[styles.footnote, { color: colors.muted }]}>
+          Список изменён вручную — метки взяты из текущих ссылок Podkop.
+        </Text>
+      ) : null}
+
       {podkop?.subscription.finalmask_skipped ? (
         <Text style={[styles.footnote, { color: colors.muted }]}>
           {podkop.subscription.finalmask_skipped} узлов с finalmask несовместимы с Podkop и пропущены.

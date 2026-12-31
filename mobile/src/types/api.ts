@@ -181,6 +181,8 @@ export interface PodkopSubscription {
   updating?: boolean;
   update_phase?: string | null;
   update_error?: string | null;
+  /** true, если метки из state совпадают с текущими ссылками Podkop */
+  state_matches?: boolean;
 }
 
 export interface PodkopResponse {
